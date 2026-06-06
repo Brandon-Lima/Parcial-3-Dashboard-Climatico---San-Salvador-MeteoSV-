@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Dashboard Climático — El Salvador</title>
+
+  <link rel="stylesheet" href="css/bootstrap.min.css" />
+  <link rel="stylesheet" href="css/all.min.css" />
+  <link rel="stylesheet" href="css/style.css" />
+
+  <link rel="icon" href="img/icono.png" type="image/png" />
+</head>
+<body>
+
+  <!-- NAVBAR -->
+  <nav class="navbar navbar-expand-lg navbar-dark navbar-custom">
+    <div class="container-fluid px-4">
+      <a class="navbar-brand d-flex align-items-center gap-2" href="#">
+        <i class="fas fa-cloud-sun-rain fa-lg"></i>
+        <span class="brand-text">MeteoSV <span class="badge badge-accent ml-2">El Salvador</span></span>
+      </a>
+      <div class="ml-auto d-flex align-items-center gap-3">
+        <span class="text-muted small" id="navFecha">—</span>
+        <span class="status-dot" id="statusDot"></span>
+        <span class="text-muted small" id="statusText">Cargando...</span>
+      </div>
+    </div>
+  </nav>
+
+  <!-- MAIN CONTAINER -->
+  <div class="container-fluid px-4 py-4">
+
+    <!-- KPI CARDS -->
+    <div class="row mb-4" id="kpiRow">
+      <div class="col-6 col-md-3 mb-3">
+        <div class="kpi-card">
+          <div class="kpi-icon bg-temp"><i class="fas fa-thermometer-half"></i></div>
+          <div>
+            <div class="kpi-label">Temp. Actual</div>
+            <div class="kpi-value" id="kpiActual">—</div>
+          </div>
+        </div>
+      </div>
+      <div class="col-6 col-md-3 mb-3">
+        <div class="kpi-card">
+          <div class="kpi-icon bg-max"><i class="fas fa-thermometer-full"></i></div>
+          <div>
+            <div class="kpi-label">Máxima del día</div>
+            <div class="kpi-value" id="kpiMax">—</div>
+          </div>
+        </div>
+      </div>
+      <div class="col-6 col-md-3 mb-3">
+        <div class="kpi-card">
+          <div class="kpi-icon bg-min"><i class="fas fa-thermometer-empty"></i></div>
+          <div>
+            <div class="kpi-label">Mínima del día</div>
+            <div class="kpi-value" id="kpiMin">—</div>
+          </div>
+        </div>
+      </div>
+      <div class="col-6 col-md-3 mb-3">
+        <div class="kpi-card">
+          <div class="kpi-icon bg-avg"><i class="fas fa-chart-line"></i></div>
+          <div>
+            <div class="kpi-label">Promedio</div>
+            <div class="kpi-value" id="kpiAvg">—</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- GRAFICAS ROW -->
+    <div class="row mb-4">
+      <div class="col-lg-8 mb-3">
+        <div class="card-panel">
+          <div class="panel-header">
+            <span><i class="fas fa-wave-square mr-2 text-accent"></i>Temperatura por hora — Próximas 24h</span>
+            <div class="chart-tabs">
+              <button class="tab-btn active" onclick="changeChart('line',this)">Línea</button>
+              <button class="tab-btn" onclick="changeChart('bar',this)">Barras</button>
+            </div>
+          </div>
+          <div class="panel-body">
+            <canvas id="chartTemp" height="100"></canvas>
+          </div>
+        </div>
+      </div>
+      <div class="col-lg-4 mb-3">
+        <div class="card-panel h-100">
+          <div class="panel-header">
+            <span><i class="fas fa-cloud mr-2 text-accent"></i>Condiciones climáticas</span>
+          </div>
+          <div class="panel-body d-flex align-items-center justify-content-center">
+            <canvas id="chartClima" height="210"></canvas>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- DATA TABLE + IA PANEL -->
+    <div class="row mb-4">
+      <div class="col-lg-7 mb-3">
+        <div class="card-panel">
+          <div class="panel-header">
+            <span><i class="fas fa-table mr-2 text-accent"></i>Datos horarios</span>
+            <div class="d-flex gap-2">
+              <button class="btn-action" onclick="exportarPDF()">
+                <i class="fas fa-file-pdf mr-1"></i>PDF
+              </button>
+              <button class="btn-action btn-excel" onclick="exportarExcel()">
+                <i class="fas fa-file-excel mr-1"></i>Excel
+              </button>
+            </div>
+          </div>
+          <div class="panel-body table-wrapper">
+            <table class="table table-dark table-striped table-hover table-sm mb-0" id="tablaDatos">
+              <thead>
+                <tr>
+                  <th>Hora</th>
+                  <th>Temp °C</th>
+                  <th>Humedad %</th>
+                  <th>Viento km/h</th>
+                  <th>Clima</th>
+                </tr>
+              </thead>
+              <tbody id="tablaBody">
+                <tr><td colspan="5" class="text-center py-4 text-muted">Cargando datos...</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <div class="col-lg-5 mb-3">
+        <div class="card-panel h-100 d-flex flex-column">
+          <div class="panel-header">
+            <span><i class="fas fa-robot mr-2 text-accent"></i>Análisis de IA</span>
+            <button class="btn-action btn-ia" onclick="analizarIA()" id="btnIA">
+              <i class="fas fa-brain mr-1"></i>Analizar
+            </button>
+          </div>
+          <div class="panel-body flex-grow-1 d-flex flex-column">
+            <div id="iaResult" class="ia-box flex-grow-1">
+              <div class="ia-placeholder">
+                <i class="fas fa-robot fa-2x mb-3 text-muted"></i>
+                <p class="text-muted mb-0">Presiona <strong>Analizar</strong> para generar el pronóstico inteligente con IA.</p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- VIENTO / HUMEDAD CHARTS -->
+    <div class="row mb-4">
+      <div class="col-md-6 mb-3">
+        <div class="card-panel">
+          <div class="panel-header">
+            <span><i class="fas fa-tint mr-2 text-accent"></i>Humedad relativa (%)</span>
+          </div>
+          <div class="panel-body">
+            <canvas id="chartHumedad" height="120"></canvas>
+          </div>
+        </div>
+      </div>
+      <div class="col-md-6 mb-3">
+        <div class="card-panel">
+          <div class="panel-header">
+            <span><i class="fas fa-wind mr-2 text-accent"></i>Velocidad del viento (km/h)</span>
+          </div>
+          <div class="panel-body">
+            <canvas id="chartViento" height="120"></canvas>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </div><!-- /container-fluid -->
+
+  <!-- LOADING OVERLAY -->
+  <div id="loadingOverlay" class="loading-overlay">
+    <div class="loading-content">
+      <i class="fas fa-cloud-sun-rain fa-3x fa-spin text-accent mb-3"></i>
+      <p class="text-white mb-0">Obteniendo datos meteorológicos...</p>
+    </div>
+  </div>
+
+  <!-- TOAST -->
+  <div id="toast" class="toast-msg"></div>
+
+  <script src="js/jquery-3.5.1.min.js"></script>
+  <script src="js/popper.min.js"></script>
+  <script src="js/bootstrap.min.js"></script>
+  <script src="js/chart.js"></script>
+  <script src="app.js"></script>
+  <script src="asistencia_ia.js"></script>
+  <script src="exportar_pdf_excel.js"></script>
+  <script src="apikey.js"></script>
+</body>
+</html>
